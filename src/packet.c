@@ -30,7 +30,7 @@ int packet_new(packet_t *packet, char *buffer, int len)
 {
     if (len > sizeof(packet -> data)) return -1;
 
-    memset(packet -> data, 0, sizeof(PACKET_DATA_SIZE));
+    memset(packet -> data, 0, sizeof(packet -> data));
     memcpy(packet -> data, buffer, len);
     packet_serialize(packet);
 
@@ -85,7 +85,7 @@ void packet_parse(packet_t packet, conn_t *conn)
             }
             packet_new_handshake(&packet, conn);
             send_packet_buffer_write(&packet);
-            conn->is_connected = 1;
+            conn->is_connected = true;
             break;
 
         case PACKET_TYPE_KEEPALIVE:             /* keep-alive */

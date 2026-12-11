@@ -31,10 +31,10 @@
 *.out
 *.app
 test/run_tests
-progs/server
-progs/client
-progs/sendfile
-progs/recvfile
+examples/server
+examples/client
+examples/sendfile
+examples/recvfile
 
 # Temporary things
 temp/

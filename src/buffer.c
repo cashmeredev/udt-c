@@ -43,14 +43,11 @@ int buffer_read(buffer_t *buffer, char *data, int len)
     int pos = 0;
     int last = 0;
 
-    while (last == 0) {
+    while (last == 0 && pos < len) {
         linked_list_get((*buffer), block);
         if (block == NULL) continue;
 
         last = block -> last;
-        if (pos >= len) {
-            break;
-        }
 
         int n = ((len - pos) < block -> len) ? len - pos : block -> len;
         strncpy(data + pos, block -> data, n);

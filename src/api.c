@@ -41,8 +41,8 @@ int udt_bind (conn_t *conn, sockaddr_t *addr, int len)
     conn->is_connected = false;
     conn->is_client = false;
 
-    thread_start((thread_worker_t) receiver_start, (&conn));
-    thread_start((thread_worker_t) sender_start, (&conn));
+    thread_start((thread_worker_t) receiver_start, conn);
+    thread_start((thread_worker_t) sender_start,   conn);
 
     return result;
 }
@@ -58,10 +58,10 @@ int udt_connect(conn_t *conn, const sockaddr_t *addr, int len)
     conn->addrlen      = len;
     conn->is_open      = true;
     conn->is_connected = false;
-    conn->is_client    = false;
+    conn->is_client    = true;
 
-    thread_start((thread_worker_t) receiver_start, (&conn));
-    thread_start((thread_worker_t) sender_start, (&conn));
+    thread_start((thread_worker_t) receiver_start, conn);
+    thread_start((thread_worker_t) sender_start,   conn);
 
     handshake_init(conn);
 
