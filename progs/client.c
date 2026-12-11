@@ -12,67 +12,64 @@
 
 int main(int argc, char *argv[])
 {
-    socket_t        sock;
-    int             err;
-    struct addrinfo hints,
-                    *result;
 
-    udt_startup();
+  conn_t conn;
+  int err;
+  struct addrinfo hints, *result;
 
-    /* get address info */
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_flags = AI_PASSIVE;
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_DGRAM;
-    /*hints.ai_socktype = SOCK_STREAM;*/
+  udt_startup();
 
-    if ((err = getaddrinfo(NULL, PORT, &hints, &result)) != 0) {
-        fprintf(stderr, "Error: %s\n", gai_strerror(err));
-        exit(err);
-    }
+  /* get address info */
+  memset(&hints, 0, sizeof(hints));
+  hints.ai_flags = AI_PASSIVE;
+  hints.ai_family = AF_INET;
+  hints.ai_socktype = SOCK_DGRAM;
+  /*hints.ai_socktype = SOCK_STREAM;*/
 
-    /* create a socket */
-    sock = udt_socket(result -> ai_family,
-                      result -> ai_socktype,
-                      result -> ai_protocol);
-    if (sock == -1) {
-        fprintf(stderr, "Could not create socket\n");
-        exit(errno);
-    }
+  if ((err = getaddrinfo(NULL, PORT, &hints, &result)) != 0) {
+    fprintf(stderr, "Error: %s\n", gai_strerror(err));
+    exit(err);
+  }
 
-    /* connect to server */
-    if (udt_connect(sock, result -> ai_addr, result -> ai_addrlen) == -1) {
-        fprintf(stderr, "Could not connect to socket\n");
-        exit(errno);
-    } else {
-        fprintf(stderr, "Connected\n");
-    }
+  /* create a socket */
+  if (!udt_socket(&conn, result -> ai_family, result -> ai_socktype, result -> ai_protocol)) {
+    fprintf(stderr, "Could not create socket\n");
+    return 1;
+  }
 
-    freeaddrinfo(result);
+  /* connect to server */
+  if (udt_connect(&conn, result -> ai_addr, result -> ai_addrlen) == -1) {
+    fprintf(stderr, "Could not connect to socket\n");
+    return 1;
+  } else {
+    fprintf(stdout, "Connected\n");
+  }
 
-    /* send file */
-    int filefd = open("assets/sendfile", O_RDONLY);
-    if (filefd < -1) return 2;
-    if (udt_sendfile(sock, filefd, 0, 10, 0) < 0) return 1;
-    close(filefd);
+  freeaddrinfo(result);
 
-    /* send, recv */
-    size_t size;
-    char *line;
-    udt_send(sock, "\tClient wants to talk", 22, 0);
-    while (1) {
-        printf("\t\n>> ");
-        size = 0;
-        size = getline(&line, &size, stdin);
-        if (size == 1) break;
-        *(line + size - 1) = '\0';
-        udt_send(sock, line, size, 0);
-        free(line);
-    }
+  /* send file */
+  int filefd = open("assets/sendfile", O_RDONLY);
+  if (filefd < -1) return 2;
+  if (udt_sendfile(&conn, filefd, 0, 10, 0) < 0) return 1;
+  close(filefd);
 
-    printf("Disconnected\n");
+  /* send, recv */
+  size_t size;
+  char *line;
+  udt_send(&conn, "\tClient wants to talk", 22, 0);
+  while (1) {
+    printf("\t\n>> ");
+    size = 0;
+    size = getline(&line, &size, stdin);
+    if (size == 1) break;
+    *(line + size - 1) = '\0';
+    udt_send(&conn, line, size, 0);
+    free(line);
+  }
 
-    /* close the connection */
-    udt_close(sock);
-    return 0;
+  printf("Disconnected\n");
+
+  /* close the connection */
+  udt_close(&conn);
+  return 0;
 }
