@@ -9,8 +9,9 @@
 
 #define BACKLOG     5
 #define HOST        "127.0.0.1"
-#define PORT        "8000"
+#define PORT        "6969"
 #define BUFFER_SIZE 10240
+#define FILE_SIZE   (250LL * 1024 * 1024)
 
 int main(int argc, char *argv[])
 {
@@ -78,7 +79,7 @@ int main(int argc, char *argv[])
   int filefd = open(filename, O_RDONLY);
   int64_t offset = 0;
   if (filefd < 0) return 2;
-  if (udt_sendfile(&conn, filefd, offset, 10, 0) < 0) return 1;
+  if (udt_sendfile(&conn, filefd, offset, FILE_SIZE, 0) < 0) return 1;
   close(filefd);
 
   printf("\nClient disconnected\n");
