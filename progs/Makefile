@@ -1,4 +1,4 @@
-CC 				= gcc
+CC 				= clang
 CC_FLAGS 		= -Wall -pedantic
 CL_FLAGS		= -L../src -ludt-c -lpthread
 INC				= ../include/udt.h

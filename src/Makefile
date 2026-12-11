@@ -17,8 +17,7 @@ OBJS			= api.o \
 				  recv_buffer.o \
 				  receiver.o \
 				  sender.o \
-				  util.o \
-				  main.c
+				  util.o
 
 $(TARGET): 		$(OBJS)
 				$(CC) $(CC_FLAGS) $(OBJS) -o $@
