@@ -9,6 +9,7 @@
 #define HOST "127.0.0.1"
 #define PORT "8000"
 #define BUFFER_SIZE 10240
+#define FILE_SIZE   (250LL * 1024 * 1024)
 
 int main(int argc, char *argv[])
 {
@@ -26,7 +27,7 @@ int main(int argc, char *argv[])
   hints.ai_socktype = SOCK_DGRAM;
   /*hints.ai_socktype = SOCK_STREAM;*/
 
-  if ((err = getaddrinfo(NULL, PORT, &hints, &result)) != 0) {
+  if ((err = getaddrinfo(HOST, PORT, &hints, &result)) != 0) {
     fprintf(stderr, "Error: %s\n", gai_strerror(err));
     exit(err);
   }
@@ -65,10 +66,10 @@ int main(int argc, char *argv[])
   udt_send(&conn, reqfile, strlen(reqfile), 0);
 
   /* recv file */
-  int filefd = open(filename, O_WRONLY | O_TRUNC | O_CREAT);
+  int filefd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644);
   int64_t offset = 0;
   if (filefd < -1) return 2;
-  if (udt_recvfile(&conn, filefd, &offset, 10, 0) < 0) return 1;
+  if (udt_recvfile(&conn, filefd, &offset, FILE_SIZE, 0) < 0) return 1;
   close(filefd);
 
   printf("Disconnected\n");
