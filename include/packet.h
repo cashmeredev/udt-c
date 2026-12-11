@@ -3,6 +3,7 @@
 
 #include <inttypes.h>
 #include "config.h"
+#include "udt.h"
 
 #define PACKET_HEADER_SIZE 4
 #define PACKET_DATA_SIZE MAX_DATA_SIZE
@@ -130,9 +131,9 @@ typedef struct {
  *
  * @param   packet_t    The packet to be parsed
  */
-void        packet_parse            (packet_t);
+void        packet_parse            (packet_t, conn_t *);
 
 int         packet_new              (packet_t *, char *, int);
-int         packet_new_handshake    (packet_t *);
+int         packet_new_handshake    (packet_t *, conn_t *);
 
 #endif /* end of include guard: PACKET_H_R7ONXCYA */

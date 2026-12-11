@@ -8,8 +8,6 @@
 #include "core.h"
 #include "util.h"
 
-extern conn_t connection;
-
 void packet_deserialize(packet_t *packet)
 {
     uint32_t *block = &(packet -> header._head0);
@@ -39,7 +37,7 @@ int packet_new(packet_t *packet, char *buffer, int len)
     return len;
 }
 
-int packet_new_handshake(packet_t *packet)
+int packet_new_handshake(packet_t *packet, conn_t *conn)
 {
     char buffer[8 * sizeof(uint32_t)];
     uint32_t *p = NULL;
@@ -56,7 +54,7 @@ int packet_new_handshake(packet_t *packet)
 
     p = (uint32_t *) buffer;
     *p++ = UDT_VERSION;
-    *p++ = connection.type;
+    *p++ = conn->type;
     *p++ = 0x123123;          /* TODO: Generate random number */
     *p++ = MAX_PACKET_SIZE;
     *p++ = flight_flag_size;
@@ -73,7 +71,7 @@ int packet_new_handshake(packet_t *packet)
     return packet_new(packet, buffer, sizeof(buffer));
 }
 
-void packet_parse(packet_t packet)
+void packet_parse(packet_t packet, conn_t *conn)
 {
     packet_deserialize(&packet);
     if (packet_is_control(packet)) {                    /* control packet */
@@ -81,13 +79,13 @@ void packet_parse(packet_t packet)
 
         case PACKET_TYPE_HANDSHAKE:             /* handshake */
             console_log("packet: handshake");
-            if (connection.is_client) {
-                handshake_terminate();
+            if (conn->is_client) {
+                handshake_terminate(conn);
                 break;
             }
-            packet_new_handshake(&packet);
+            packet_new_handshake(&packet, conn);
             send_packet_buffer_write(&packet);
-            connection.is_connected = 1;
+            conn->is_connected = 1;
             break;
 
         case PACKET_TYPE_KEEPALIVE:             /* keep-alive */
@@ -108,8 +106,8 @@ void packet_parse(packet_t packet)
 
         case PACKET_TYPE_SHUTDOWN:              /* shutdown */
             console_log("packet: shutdown");
-            connection.is_open = 0;
-            connection.is_connected = 0;
+            conn->is_open      = false;
+            conn->is_connected = false;
             break;
 
         case PACKET_TYPE_ACK2:                  /* ack of ack */

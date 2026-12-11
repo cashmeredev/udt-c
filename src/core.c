@@ -2,22 +2,20 @@
 #include "packet.h"
 #include "buffer.h"
 
-conn_t connection;
-
-void handshake_init()
+void handshake_init(conn_t *conn)
 {
     packet_t packet;
 
-    packet_new_handshake(&packet);
+    packet_new_handshake(&packet, conn);
     send_packet_buffer_write(&packet);
 }
 
-void handshake_terminate()
+void handshake_terminate(conn_t *conn)
 {
-    connection.is_connected = 1;
+    conn->is_connected = true;
 }
 
-void connection_close()
+void connection_close(conn_t *conn)
 {
     packet_t packet;
 

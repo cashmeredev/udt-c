@@ -3,23 +3,9 @@
 
 #include "udt.h"
 
-typedef struct {
-    socket_t sock;
-    struct {
-        sockaddr_t addr;
-        unsigned int addrlen;
-    };
-    int is_open;
-    int is_connected;
-    int is_client;
-    int type;
-} conn_t;
+void    handshake_init      (conn_t *);
+void    handshake_terminate (conn_t *);
 
-extern conn_t connection;
-
-void    handshake_init      ();
-void    handshake_terminate ();
-
-void    connection_close    ();
+void    connection_close    (conn_t *);
 
 #endif /* end of include guard: CORE_H_7KCLGLUV */

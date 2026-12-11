@@ -1,5 +1,6 @@
 #include <sys/socket.h>
 #include <unistd.h>
+#include <stdbool.h>
 
 #include "udt.h"
 #include "core.h"
@@ -8,83 +9,82 @@
 #include "util.h"
 #include "buffer.h"
 
-extern conn_t connection;
-
 int udt_startup() {
     send_buffer_init();
     recv_buffer_init();
     return 0;
 }
 
-socket_t udt_socket(af_type af, sock_type type, int protocol)
+bool udt_socket(conn_t *conn, af_type af, sock_type type, int protocol)
 {
+  /* if socket is defined right, we set the connection socket to the socket */
     if (type != SOCK_STREAM && type != SOCK_DGRAM) {
         errno = 5003;  /* bad params */
-        return -1;
+        return false;
     }
-    connection.type = type;
+    conn->type = type;
 
-    return socket(af, type, 0);
+    conn->sock = socket(af, conn->type, 0);
+    if (conn->sock < 0) return false;
+    return true;
 }
 
-int udt_bind (socket_t sock, sockaddr_t *addr, int len)
+int udt_bind (conn_t *conn, sockaddr_t *addr, int len)
 {
     int result = 0;
 
-    result = bind(sock, (struct sockaddr *)addr, len);
+    result = bind(conn->sock, (struct sockaddr *)addr, len);
     if (result == -1) return result;
 
-    connection.sock = sock;
-    connection.is_open = 1;
-    connection.addrlen = len;
-    connection.is_connected = 0;
-    connection.is_client = 0;
+    conn->is_open = true;
+    conn->addrlen = len;
+    conn->is_connected = false;
+    conn->is_client = false;
 
-    thread_start((thread_worker_t) receiver_start, (&connection));
-    thread_start((thread_worker_t) sender_start, (&connection));
+    thread_start((thread_worker_t) receiver_start, (&conn));
+    thread_start((thread_worker_t) sender_start, (&conn));
 
     return result;
 }
 
-int udt_connect(socket_t sock, const sockaddr_t *addr, int len)
+int udt_connect(conn_t *conn, const sockaddr_t *addr, int len)
 {
     int result = 0;
 
-    result = connect(sock, (struct sockaddr *)addr, len);
+    result = connect(conn->sock, (struct sockaddr *)addr, len);
     if (result == -1) return result;
 
-    connection.sock = sock;
-    connection.addr = *addr;
-    connection.addrlen = len;
-    connection.is_open = 1;
-    connection.is_connected = 0;
-    connection.is_client = 1;
+    conn->addr         = *addr;
+    conn->addrlen      = len;
+    conn->is_open      = true;
+    conn->is_connected = false;
+    conn->is_client    = false;
 
-    thread_start((thread_worker_t) receiver_start, (&connection));
-    thread_start((thread_worker_t) sender_start, (&connection));
+    thread_start((thread_worker_t) receiver_start, (&conn));
+    thread_start((thread_worker_t) sender_start, (&conn));
 
-    handshake_init();
+    handshake_init(conn);
 
-    while (!connection.is_connected);
+    while (!conn->is_connected);
     return result;
 }
 
-int udt_accept(socket_t sock, sockaddr_t *addr, int *addr_len)
+int udt_accept(conn_t *conn, sockaddr_t *addr, int *addr_len)
 {
-    return accept(sock, addr, (unsigned int *) addr_len);
+    return accept(conn->sock, addr, (unsigned int *) addr_len);
 }
 
-int udt_listen(socket_t sock, int backlog)
+int udt_listen(conn_t *conn, int backlog)
 {
-    return listen(sock, backlog);
+    return listen(conn->sock, backlog);
 }
 
-int udt_recv(socket_t sock, char *buffer, int len, int flags)
+int udt_recv(conn_t *conn, char *buffer, int len, int flags)
 {
     int num_read;
 
     do {
-        if (connection.is_open == 0 && connection.is_connected == 0)
+        if (conn->is_open == false && conn->is_connected == false)
             return 0;
 
         num_read = recv_buffer_read(buffer, len);
@@ -93,26 +93,26 @@ int udt_recv(socket_t sock, char *buffer, int len, int flags)
     return num_read;
 }
 
-int udt_send(socket_t sock, char *buffer, int len, int flags)
+int udt_send(conn_t *conn, char *buffer, int len, int flags)
 {
-    if (!connection.is_connected) return -1;
+    if (!conn->is_connected) return -1;
     return send_buffer_write(buffer, len);
 }
 
-int udt_close(socket_t sock)
+int udt_close(conn_t *conn)
 {
-    connection_close();
-    while (connection.is_open);
-    return close(sock);
+    connection_close(conn);
+    while (conn->is_open);
+    return close(conn->sock);
 }
 
-int64_t udt_recvfile(socket_t sock, int file, int64_t *offset, int64_t filesize,
+int64_t udt_recvfile(conn_t *conn, int file, int64_t *offset, int64_t filesize,
                      int blocksize)
 {
     int num_read = 0;
 
     do {
-        if (connection.is_open == 0 && connection.is_connected == 0)
+        if (conn->is_open == false && conn->is_connected == false)
             return 0;
 
         num_read = recv_file_buffer_read(file, offset, filesize, blocksize);
@@ -121,9 +121,9 @@ int64_t udt_recvfile(socket_t sock, int file, int64_t *offset, int64_t filesize,
     return num_read;
 }
 
-int64_t udt_sendfile(socket_t sock, int file, int64_t offset, int64_t filesize,
+int64_t udt_sendfile(conn_t *conn, int file, int64_t offset, int64_t filesize,
                      int blocksize)
 {
-    if (!connection.is_connected) return -1;
+    if (!conn->is_connected) return -1;
     return send_file_buffer_write(file, offset, filesize, blocksize);
 }

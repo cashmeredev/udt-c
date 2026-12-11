@@ -4,6 +4,7 @@
 #include <sys/types.h>
 #include <arpa/inet.h>
 #include <errno.h>
+#include <stdbool.h>
 
 typedef int socket_t;
 typedef int af_type;
@@ -11,6 +12,17 @@ typedef int sock_type;
 
 typedef struct sockaddr sockaddr_t;
 
+typedef struct udt_conn {
+    socket_t sock;
+    struct {
+        sockaddr_t addr;
+        unsigned int addrlen;
+    };
+    bool is_open;
+    bool is_connected;
+    bool is_client;
+    int type;
+} conn_t;
 
 /**
  * Initialize the udt sockets
@@ -26,7 +38,7 @@ int         udt_startup ();
  * @param   sock_type   The socket type
  * @return  socket_t    Socket file descriptor if success. -1 otherwise.
  */
-socket_t    udt_socket  (af_type, sock_type, int);
+bool    udt_socket(conn_t *, af_type, sock_type, int);
 
 /**
  * Bind the socket to the given address.
@@ -36,7 +48,7 @@ socket_t    udt_socket  (af_type, sock_type, int);
  * @param   int         The length of the address
  * @return  int         0 on success, -1 otherwise
  */
-int         udt_bind    (socket_t, sockaddr_t *, int);
+int         udt_bind (conn_t *, sockaddr_t *, int);
 
 /**
  * Close the socket.
@@ -44,7 +56,7 @@ int         udt_bind    (socket_t, sockaddr_t *, int);
  * @param   socket_t    Socket to close
  * @return  int         0 on success, -1 otherwise
  */
-int         udt_close   (socket_t);
+int         udt_close   (conn_t *);
 
 /**
  * Connect to the server at the given address
@@ -54,7 +66,7 @@ int         udt_close   (socket_t);
  * @param   int         The length of sockaddress
  * @return  int         0 on success, -1 otherwise
  */
-int         udt_connect (socket_t, const sockaddr_t *, int);
+int         udt_connect(conn_t *, const sockaddr_t *, int);
 
 /**
  * Listen on the given socket for given number of connections
@@ -63,7 +75,7 @@ int         udt_connect (socket_t, const sockaddr_t *, int);
  * @param   int         The maximum number of connections for the socket
  * @return  int         0 on success, -1 otherwise
  */
-int         udt_listen  (socket_t, int);
+int         udt_listen(conn_t *, int);
 
 /**
  * Get a connection on the given socket
@@ -73,7 +85,7 @@ int         udt_listen  (socket_t, int);
  * @param   int*        The length of sockaddress
  * @return  int         0 on success, -1 otherwise
  */
-int         udt_accept  (socket_t, sockaddr_t *, int *);
+int         udt_accept  (conn_t *, sockaddr_t *, int *);
 
 /**
  * Receive data from a socket
@@ -84,7 +96,7 @@ int         udt_accept  (socket_t, sockaddr_t *, int *);
  * @param   flags       Flags
  * @return  int         Size of the message
  */
-int         udt_recv    (socket_t, char *, int, int);
+int         udt_recv    (conn_t *, char *, int, int);
 
 /**
  * Send data to a socket
@@ -95,7 +107,7 @@ int         udt_recv    (socket_t, char *, int, int);
  * @param   flags       Flags
  * @return  int         Size of the message
  */
-int         udt_send    (socket_t, char *, int, int);
+int         udt_send    (conn_t *, char *, int, int);
 
 /**
  * Receive a file from the socket
@@ -108,7 +120,7 @@ int         udt_send    (socket_t, char *, int, int);
  * @param   int         The size of data block
  * @return  int64_t     Size of data sent, -1 on error
  */
-int64_t     udt_recvfile(socket_t, int, int64_t *, int64_t, int);
+int64_t     udt_recvfile(conn_t *, int, int64_t *, int64_t, int);
 
 /**
  * Send a file to the socket
@@ -120,6 +132,6 @@ int64_t     udt_recvfile(socket_t, int, int64_t *, int64_t, int);
  * @param   int         The size of data block
  * @return  int64_t     Size of data sent, -1 on error
  */
-int64_t     udt_sendfile(socket_t, int, int64_t, int64_t, int);
+int64_t     udt_sendfile(conn_t *, int, int64_t, int64_t, int);
 
 #endif /* end of include guard: UDT_H_JDNRQTZQ */
