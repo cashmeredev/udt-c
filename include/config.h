@@ -10,6 +10,6 @@
 #define MAX_PACKET_SIZE (4 * sizeof(uint32_t) + MAX_DATA_SIZE)
 
 /* comment the following definition to turn off debuf */
-#define DEBUG 1
+/* #define DEBUG 1 */
 
 #endif /* end of include guard: CONFIG_H_HW87WHOK */
