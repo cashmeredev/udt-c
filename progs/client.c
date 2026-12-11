@@ -12,7 +12,6 @@
 
 int main(int argc, char *argv[])
 {
-
   conn_t conn;
   int err;
   struct addrinfo hints, *result;
