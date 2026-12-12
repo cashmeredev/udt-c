@@ -26,6 +26,9 @@ bool udt_socket(conn_t *conn, af_type af, sock_type type, int protocol)
 
     conn->sock = socket(af, conn->type, 0);
     if (conn->sock < 0) return false;
+
+    int rcvbuf = 8 * 1024 * 1024;
+    setsockopt(conn->sock, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
     return true;
 }
 

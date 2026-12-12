@@ -1,10 +1,20 @@
 #include <unistd.h>
 #include <stdio.h>
+#include <stdbool.h>
 
 #include "packet.h"
 #include "buffer.h"
+#include <stdlib.h>
 
-static buffer_t buffer;
+static buffer_t          buffer;
+static volatile bool     file_mode;
+static int file_fd;
+static int64_t file_offset;
+static int64_t file_size;
+static uint32_t file_total;
+static uint8_t *file_received;
+static volatile uint32_t file_count;
+
 
 int recv_buffer_init()
 {
@@ -19,6 +29,28 @@ int recv_buffer_write(char *data, int len)
 int recv_buffer_read(char *data, int len)
 {
     return buffer_read(&buffer, data, len);
+}
+
+int recv_file_start(int fd, int64_t offset, int64_t size)
+{
+  file_fd = fd;
+  file_offset = offset;
+  file_size = size;
+  file_total = (size + PACKET_DATA_SIZE -1) / PACKET_DATA_SIZE;
+  file_received = calloc(file_total, sizeof(uint8_t));
+  if (file_received == NULL) {
+    return -1;
+  }
+  file_count = 0;
+  file_mode = true;
+  return 0;
+}
+
+void recv_file_stop(void)
+{
+  file_mode = false;
+  free(file_received);
+  file_received = NULL;
 }
 
 int64_t recv_file_buffer_read(int fd, int64_t *offset, int64_t size,
