@@ -45,6 +45,7 @@ void recv_file_stop  (void);
 void recv_file_write (packet_t *);
 bool recv_file_active(void);
 bool recv_file_complete(void);
+void recv_file_send_nak(void);
 
 int send_buffer_write           (char *data, int len);
 int send_packet_buffer_write    (packet_t *);

@@ -115,8 +115,10 @@ int64_t udt_recvfile(conn_t *conn, int file, int64_t *offset, int64_t filesize,
     if (recv_file_start(file, *offset, filesize) == -1)
         return -1;
 
-    while (!recv_file_complete())
-        usleep(1000);
+    while (!recv_file_complete()) {
+        recv_file_send_nak();
+        usleep(20000);
+    }
 
     recv_file_stop();
 

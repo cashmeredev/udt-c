@@ -5,6 +5,13 @@
 #include "packet.h"
 #include "buffer.h"
 #include <stdlib.h>
+#include <time.h>
+#include <arpa/inet.h>
+
+#define NAK_MAX_ENTRIES       (PACKET_DATA_SIZE / sizeof(uint32_t))
+#define NAK_PACKETS_PER_ROUND 8
+#define NAK_REPEAT_MS         1000
+#define NAK_IDLE_MS           300
 
 static buffer_t          buffer;
 static volatile bool     file_mode;
@@ -14,6 +21,16 @@ static int64_t file_size;
 static uint32_t file_total;
 static uint8_t *file_received;
 static volatile uint32_t file_count;
+static volatile uint32_t file_max_seen;
+static volatile int64_t  file_last_arrival;
+static int64_t          *file_last_nak;
+
+static int64_t now_ms(void)
+{
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return (int64_t) t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
 
 
 int recv_buffer_init()
@@ -41,7 +58,14 @@ int recv_file_start(int fd, int64_t offset, int64_t size)
   if (file_received == NULL) {
     return -1;
   }
+  file_last_nak = calloc(file_total, sizeof(int64_t));
+  if (file_last_nak == NULL) {
+    free(file_received);
+    return -1;
+  }
   file_count = 0;
+  file_max_seen = 0;
+  file_last_arrival = now_ms();
   file_mode = true;
   return 0;
 }
@@ -51,6 +75,8 @@ void recv_file_stop(void)
   file_mode = false;
   free(file_received);
   file_received = NULL;
+  free(file_last_nak);
+  file_last_nak = NULL;
 }
 
 void recv_file_write(packet_t *packet)
@@ -71,6 +97,10 @@ void recv_file_write(packet_t *packet)
 
   file_received[index] = 1;
   file_count++;
+  if (index + 1 > file_max_seen) {
+    file_max_seen = index + 1;
+  }
+  file_last_arrival = now_ms();
 }
 
 bool recv_file_active(void)
@@ -81,6 +111,40 @@ bool recv_file_active(void)
 bool recv_file_complete(void)
 {
   return file_count >= file_total;
+}
+
+void recv_file_send_nak(void)
+{
+  int64_t now = now_ms();
+  uint32_t limit = file_max_seen;
+  if (now - file_last_arrival > NAK_IDLE_MS) {
+    limit = file_total;
+  }
+
+  uint32_t i = 0;
+  for (int round = 0; round < NAK_PACKETS_PER_ROUND; round++) {
+    uint32_t list[NAK_MAX_ENTRIES];
+    int n = 0;
+
+    for (; i < limit && n < (int) NAK_MAX_ENTRIES; i++) {
+      if (file_received[i] || now - file_last_nak[i] < NAK_REPEAT_MS) {
+        continue;
+      }
+      file_last_nak[i] = now;
+      list[n++] = htonl(i);
+    }
+
+    if (n == 0) {
+      return;
+    }
+
+    packet_t packet;
+    packet_clear_header(packet);
+    packet_set_ctrl(packet);
+    packet_set_type(packet, PACKET_TYPE_NAK);
+    packet_new(&packet, (char *) list, n * (int) sizeof(uint32_t));
+    send_packet_buffer_write(&packet);
+  }
 }
 
 int64_t recv_file_buffer_read(int fd, int64_t *offset, int64_t size,
