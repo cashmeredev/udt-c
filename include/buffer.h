@@ -48,5 +48,6 @@ int64_t send_file_buffer_write  (int, int64_t, int64_t, int64_t);
 
 int recv_file_start(int, int64_t, int64_t);
 void recv_file_stop(void);
+void recv_file_write(packet_t *packet);
 
 #endif /* end of include guard: BUFFER_H_IBSOFJRY */

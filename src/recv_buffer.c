@@ -53,6 +53,23 @@ void recv_file_stop(void)
   file_received = NULL;
 }
 
+void recv_file_write(packet_t *packet)
+{
+  uint32_t index = packet->header._head0 - 2142894844;
+  if (index >= file_total || index >= file_received[index]) {
+
+  }
+  int64_t pos = index * PACKET_DATA_SIZE;
+  int64_t length = file_size - pos;
+
+  if (pwrite(file_fd, packet->data, length, file_offset + pos) != length) {
+    return;
+  }
+
+  file_received[index] = 1;
+  file_count++;
+}
+
 int64_t recv_file_buffer_read(int fd, int64_t *offset, int64_t size,
                               int64_t blocksize)
 {
