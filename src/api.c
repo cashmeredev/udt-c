@@ -112,16 +112,16 @@ int udt_close(conn_t *conn)
 int64_t udt_recvfile(conn_t *conn, int file, int64_t *offset, int64_t filesize,
                      int blocksize)
 {
-    int num_read = 0;
+    if (recv_file_start(file, *offset, filesize) == -1)
+        return -1;
 
-    do {
-        if (conn->is_open == false && conn->is_connected == false)
-            return 0;
+    while (!recv_file_complete())
+        usleep(1000);
 
-        num_read = recv_file_buffer_read(file, offset, filesize, blocksize);
-    } while (num_read == 0);
+    recv_file_stop();
 
-    return num_read;
+    *offset += filesize;
+    return filesize;
 }
 
 int64_t udt_sendfile(conn_t *conn, int file, int64_t offset, int64_t filesize,

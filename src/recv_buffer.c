@@ -73,6 +73,16 @@ void recv_file_write(packet_t *packet)
   file_count++;
 }
 
+bool recv_file_active(void)
+{
+  return file_mode;
+}
+
+bool recv_file_complete(void)
+{
+  return file_count >= file_total;
+}
+
 int64_t recv_file_buffer_read(int fd, int64_t *offset, int64_t size,
                               int64_t blocksize)
 {

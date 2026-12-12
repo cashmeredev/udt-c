@@ -129,8 +129,11 @@ void packet_parse(packet_t packet, conn_t *conn)
     } else {                                            /* data packet */
 
         console_log("packet: data");
+        if (recv_file_active()) {
+          recv_file_write(&packet);
+        }
 
-        if (packet.header._head1 & 0x80000000 &&
+        else if (packet.header._head1 & 0x80000000 &&
             packet.header._head1 & 0x40000000)      /* solo packet */
             recv_buffer_write(packet.data, PACKET_DATA_SIZE);
 
