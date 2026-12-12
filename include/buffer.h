@@ -46,10 +46,19 @@ void recv_file_write (packet_t *);
 bool recv_file_active(void);
 bool recv_file_complete(void);
 void recv_file_send_nak(void);
+void recv_file_send_done(void);
 
 int send_buffer_write           (char *data, int len);
 int send_packet_buffer_write    (packet_t *);
 int send_packet_buffer_read     (packet_t *);
+
+int  send_file_start (int, int64_t, int64_t);
+void send_file_stop  (void);
+void send_file_nak   (packet_t *);
+int  send_file_next  (packet_t *);
+void send_file_done  (void);
+bool send_file_wait  (void);
+void send_pace_wait  (void);
 
 int64_t recv_file_buffer_read   (int, int64_t *, int64_t, int64_t);
 int64_t send_file_buffer_write  (int, int64_t, int64_t, int64_t);

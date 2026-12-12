@@ -121,6 +121,7 @@ int64_t udt_recvfile(conn_t *conn, int file, int64_t *offset, int64_t filesize,
     }
 
     recv_file_stop();
+    recv_file_send_done();
 
     *offset += filesize;
     return filesize;
@@ -130,5 +131,11 @@ int64_t udt_sendfile(conn_t *conn, int file, int64_t offset, int64_t filesize,
                      int blocksize)
 {
     if (!conn->is_connected) return -1;
-    return send_file_buffer_write(file, offset, filesize, blocksize);
+    if (send_file_start(file, offset, filesize) == -1) return -1;
+
+    int64_t sent = send_file_buffer_write(file, offset, filesize, blocksize);
+    bool done = send_file_wait();
+
+    send_file_stop();
+    return done ? sent : -1;
 }

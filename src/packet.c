@@ -98,6 +98,7 @@ void packet_parse(packet_t packet, conn_t *conn)
 
         case PACKET_TYPE_NAK:                   /* nak */
             console_log("packet: nak");
+            send_file_nak(&packet);
             break;
 
         case PACKET_TYPE_CONGDELAY:             /* congestion-delay warn */
@@ -112,6 +113,7 @@ void packet_parse(packet_t packet, conn_t *conn)
 
         case PACKET_TYPE_ACK2:                  /* ack of ack */
             console_log("packet: ack of ack");
+            send_file_done();
             break;
 
         case PACKET_TYPE_DROPREQ:               /* message drop request */

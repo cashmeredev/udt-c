@@ -12,6 +12,7 @@
 #define NAK_PACKETS_PER_ROUND 8
 #define NAK_REPEAT_MS         1000
 #define NAK_IDLE_MS           300
+#define DONE_REPEAT           5
 
 static buffer_t          buffer;
 static volatile bool     file_mode;
@@ -81,7 +82,7 @@ void recv_file_stop(void)
 
 void recv_file_write(packet_t *packet)
 {
-  uint32_t index = (packet->header._head0 & PACKET_MASK_SEQ) - 2142894844;
+  uint32_t index = (packet->header._head0 & PACKET_MASK_SEQ) - PACKET_SEQ_BASE;
   if (index >= file_total || file_received[index]) {
     return;
   }
@@ -144,6 +145,19 @@ void recv_file_send_nak(void)
     packet_set_type(packet, PACKET_TYPE_NAK);
     packet_new(&packet, (char *) list, n * (int) sizeof(uint32_t));
     send_packet_buffer_write(&packet);
+  }
+}
+
+void recv_file_send_done(void)
+{
+  for (int k = 0; k < DONE_REPEAT; k++) {
+    packet_t packet;
+    packet_clear_header(packet);
+    packet_set_ctrl(packet);
+    packet_set_type(packet, PACKET_TYPE_ACK2);
+    packet_new(&packet, NULL, 0);
+    send_packet_buffer_write(&packet);
+    usleep(10000);
   }
 }
 
