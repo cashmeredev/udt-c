@@ -39,6 +39,10 @@ int buffer_read_packet  (buffer_t *, packet_t *);
 int recv_buffer_write   (char *data, int len);
 int recv_buffer_read    (char *data, int len);
 
+int  recv_file_start (int, int64_t, int64_t);
+void recv_file_stop  (void);
+void recv_file_write (packet_t *);
+
 int send_buffer_write           (char *data, int len);
 int send_packet_buffer_write    (packet_t *);
 int send_packet_buffer_read     (packet_t *);

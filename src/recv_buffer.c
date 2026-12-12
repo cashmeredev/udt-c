@@ -56,11 +56,14 @@ void recv_file_stop(void)
 void recv_file_write(packet_t *packet)
 {
   uint32_t index = (packet->header._head0 & PACKET_MASK_SEQ) - 2142894844;
-  if (index >= file_total || index >= file_received[index]) {
+  if (index >= file_total || file_received[index]) {
     return;
   }
   int64_t pos = (int64_t) index * PACKET_DATA_SIZE;
   int64_t length = file_size - pos;
+  if (length > PACKET_DATA_SIZE) {
+    length = PACKET_DATA_SIZE;
+  }
 
   if (pwrite(file_fd, packet->data, length, file_offset + pos) != length) {
     return;
